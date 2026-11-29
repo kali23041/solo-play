@@ -9,8 +9,10 @@ const LITE = { ultra: 'Ultra light', lite: 'Lite' };
 const STATUS = { running: 'Running', starting: 'Starting…', stopping: 'Saving…', stopped: 'Stopped' };
 const SCREENS = [['540x960x240', '540 × 960, lightest'], ['720x1280x320', '720 × 1280, phone'], ['1080x1920x420', '1080 × 1920, sharp'], ['1280x800x213', '1280 × 800, tablet'], ['1280x720x240', '1280 × 720, landscape']];
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return !t ? 'Never opened' : m < 2 ? 'Just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+document.body.classList.add(api.platform === 'darwin' ? 'mac' : 'other');
+$('#kbd').textContent = api.platform === 'darwin' ? '⌘F' : 'Ctrl F';
 const sleep = t => new Promise(r => setTimeout(r, t));
-let info, cat, countries = [], proxyList = [], editing, busy = false, lastDraw = '', devices = [], chosenArt;
+let info, cat, countries = [], proxyList = [], editing, busy = false, lastDraw = '', devices = [], chosenArt, filter = 'all', suggestion = '';
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 5500); }
 async function act(name, arg) { try { return await api.call(name, arg); } catch (e) { toast(e.message); } finally { refresh(); } }
@@ -18,13 +20,15 @@ async function act(name, arg) { try { return await api.call(name, arg); } catch 
 // ---------- Profiles ----------
 function draw(devs) {
   devices = devs;
-  const q = $('#search').value.trim().toLowerCase(), flt = $('#filter').value;
+  const q = $('#search').value.trim().toLowerCase(), flt = filter;
   const key = JSON.stringify([devs, q, flt, Math.floor(Date.now() / 3e5)]);
   if (key === lastDraw || $('.menu[open]')) return;
   lastDraw = key;
   const live = devs.filter(d => d.status !== 'stopped');
-  $('#stat').textContent = `${devs.length} profile${devs.length === 1 ? '' : 's'}\n${live.length} running${live.length ? `, up to ${ramText(live.reduce((n, d) => n + d.ram, 0))} memory` : ''}`;
+  $('#stat').textContent = live.length ? `${live.length} running, up to ${ramText(live.reduce((n, d) => n + d.ram, 0))}` : 'Nothing running';
   $('#stopAll').hidden = !live.length;
+  $('#nHome').textContent = devs.length || '';
+  drawSide();
   const shown = devs.filter(d => (!q || [d.title, d.note, ...d.accounts].join(' ').toLowerCase().includes(q))
     && (flt === 'all' || (flt === 'running' ? d.status !== 'stopped' : flt === 'in' ? d.accounts.length : !d.accounts.length)))
     .sort((a, b) => (b.status !== 'stopped') - (a.status !== 'stopped') || b.pinned - a.pinned || b.lastUsed - a.lastUsed || a.title.localeCompare(b.title));
@@ -35,13 +39,24 @@ function draw(devs) {
   else if (!shown.length) $('#list').replaceChildren(el('div', { className: 'empty' }, el('p', { textContent: 'No profile matches.' })));
   drawAndroids();
 }
+function drawSide() {
+  const l = devices.slice().sort((a, b) => b.pinned - a.pinned || b.lastUsed - a.lastUsed).slice(0, 12);
+  $('#side').replaceChildren(...l.map(d => el('button', { className: 'dev ' + d.status, title: d.accounts[0] || 'No Google account', onclick: () => {
+    go('home'); $('#search').value = ''; setFilter('all');
+    const c = $$('.card').find(x => x.dataset.name === d.name);
+    if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1400); }
+  } }, art(d.thumb), el('span', { textContent: d.title }), d.pinned && icon('pin'), el('i'))));
+}
+function setFilter(v) { filter = v; $$('#chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === v)); draw(devices); }
+$$('#chips button').forEach(b => b.onclick = () => setFilter(b.dataset.filter));
 function card(d) {
   const arg = { name: d.name, title: d.title };
   const b = (textContent, fn, extra = {}) => el('button', { textContent, onclick: e => { e.target.closest('details')?.removeAttribute('open'); typeof fn === 'string' ? act(fn, arg) : fn(); }, ...extra });
   const on = d.status === 'running', off = d.status === 'stopped', mail = d.accounts[0];
   const random = d.ipMode === 'random' || d.locMode === 'random';
   const main = off ? b('Start', 'start', { className: 'primary', disabled: d.imageMissing }) : b('Stop', 'stop', { disabled: !on });
-  const menu = el('details', { className: 'menu' }, el('summary', { textContent: 'More' }), el('div', {},
+  main.prepend(icon(off ? 'play' : 'stop'));
+  const menu = el('details', { className: 'menu' }, el('summary', { title: 'More', aria: { label: 'More' } }, icon('dots')), el('div', {},
     on && d.play && b('Open Play Store', 'play'), on && b('Open Gmail', 'gmail'),
     on && b('Install APK', async () => { if (await act('apk', arg)) toast('App installed'); }),
     on && b('Save screenshot', async () => { if (await act('shot', arg)) toast('Screenshot saved'); }),
@@ -57,7 +72,7 @@ function card(d) {
   else if (d.locMode === 'random') tags.push(el('span', { textContent: 'Random location' }));
   else if (d.locMode === 'ip') tags.push(el('span', { textContent: 'Location follows IP' }));
   const err = d.imageMissing ? 'Its Android version is no longer installed.' : d.error;
-  return el('article', { className: `card ${d.status}` }, art(d.thumb),
+  const tile = el('article', { className: `card ${d.status}` }, art(d.thumb),
     el('span', { className: 'pill', textContent: STATUS[d.status] + (on && d.hidden ? ', no window' : '') }),
     el('button', { className: 'pin', textContent: d.pinned ? 'Pinned' : 'Pin', aria: { pressed: d.pinned }, onclick: () => act('pin', { name: d.name, value: !d.pinned }) }),
     el('div', { className: 'body' }, el('h3', { textContent: d.title }),
@@ -67,25 +82,45 @@ function card(d) {
       el('p', { textContent: [vName(d.api), ramText(d.ram), LITE[d.lite], !d.play && 'No Play Store', ago(d.lastUsed)].filter(Boolean).join('  ·  ') }),
       d.note && el('p', { textContent: d.note }), tags.length && el('div', { className: 'tags' }, ...tags),
       err && el('p', { className: 'err', textContent: err }), el('div', { className: 'foot' }, main, menu)));
+  tile.dataset.name = d.name;
+  return tile;
 }
 document.addEventListener('click', e => $$('.menu[open]').forEach(m => m.contains(e.target) || m.removeAttribute('open')));
 async function refresh() { try { draw(await api.call('state')); } catch (e) { toast(e.message); } }
 (async function poll() { if (!document.hidden) await refresh(); setTimeout(poll, 3000); })();
 document.addEventListener('visibilitychange', () => document.hidden || refresh());
-$('#search').oninput = $('#filter').onchange = () => draw(devices);
+$('#search').oninput = () => { if ($('#home').hidden) go('home'); draw(devices); };
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f' && !$('dialog[open]')) { e.preventDefault(); foldSide(false); $('#search').select(); $('#search').focus(); } });
+const remember = (k, v) => { try { return v === undefined ? localStorage[k] : localStorage[k] = v; } catch {} };
+function foldSide(v) { document.body.classList.toggle('folded', v); $('#unfold').hidden = !v; remember('folded', v ? '1' : ''); }
+$('#fold').onclick = () => foldSide(true); $('#unfold').onclick = () => foldSide(false);
+foldSide(remember('folded') === '1');
+$('#secFold').onclick = e => { $('#side').hidden = !$('#side').hidden; e.currentTarget.classList.toggle('shut', $('#side').hidden); };
+$('#secNew').onclick = () => openCreate();
+$$('[data-win]').forEach(b => b.onclick = () => api.call('window', { do: b.dataset.win }));
 $('#stopAll').onclick = () => act('stopAll');
 
-$$('nav button').forEach(b => b.onclick = () => {
-  $$('nav button').forEach(x => x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
-  for (const v of ['home', 'auto', 'os', 'net']) $('#' + v).hidden = v !== b.dataset.view;
-  if (b.dataset.view === 'auto') loadAutos();
-  if (b.dataset.view === 'net') loadProxies();
-  if (b.dataset.view === 'os') loadInfo();
-});
+// Back and forward between pages
+const trail = ['home'];
+let spot = 0;
+function showView(v) {
+  $$('nav button').forEach(x => x.dataset.view === v ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  for (const s of ['home', 'auto', 'os', 'net']) $('#' + s).hidden = s !== v;
+  $('#back').disabled = spot === 0; $('#fwd').disabled = spot === trail.length - 1;
+  $('.scroll').scrollTo(0, 0);
+  if (v === 'auto') loadAutos();
+  if (v === 'net') loadProxies();
+  if (v === 'os') loadInfo();
+}
+function go(v) { if (trail[spot] === v) return; trail.splice(++spot, Infinity, v); showView(v); }
+$('#back').onclick = () => showView(trail[--spot]);
+$('#fwd').onclick = () => showView(trail[++spot]);
+$$('nav button').forEach(b => b.onclick = () => go(b.dataset.view));
 
 // ---------- Android ----------
 async function loadInfo() {
   info = await api.call('info');
+  $('#nOs').textContent = info.images.length || '';
   drawAndroids();
   $('#notice').hidden = !info.accel;
   if (info.accel) $('#notice').textContent = (info.win
@@ -153,7 +188,26 @@ function fillSelects(cur = {}) {
   opts('ipMode', [['direct', 'My own IP'], ['random', 'Random from my proxies'], ...proxyList.map(p => [p.id, p.label + (p.info ? ` (${p.info.cc})` : '')])], cur.ipMode && [cur.ipMode, 'Removed proxy']);
   f.locMode.value = cur.locMode || 'off'; f.fresh.checked = !!cur.fresh; f.lang.checked = !!cur.lang;
 }
+const RAND = 'Leaves this device on your own IP and location.';
+function clearRand(msg = '') { suggestion = ''; $('#randOut').textContent = msg || RAND; $('#randOut').className = ''; }
+const kept = d => [d.place && `${d.place.city}, ${d.place.cc}`, d.exit && d.ipMode !== 'direct' && `IP ${d.exit.ip}`].filter(Boolean).join('  ·  ');
+$('#randId').onclick = async e => {
+  const btn = e.currentTarget, n = +f.count.value;
+  btn.disabled = true; $('#randOut').textContent = proxyList.length ? 'Finding a working IP…' : 'Choosing a place…';
+  try {
+    const s = await api.call('identity', { cc: f.cc.value });
+    suggestion = s.id;
+    f.locMode.value = s.ip ? 'ip' : 'random';
+    if (s.ip) f.ipMode.value = 'random';
+    f.fresh.checked = false;
+    $('#randOut').textContent = (!editing && n > 1 ? `Each of the ${n} devices gets its own random ${s.ip ? 'IP and place' : 'place'}.` : `${s.city}, ${s.cc}  ·  ${s.ip ? 'IP ' + s.ip : 'your own IP'}  ·  ${s.tz}`) + (s.problem ? ' ' + s.problem : '');
+    $('#randOut').className = s.problem ? 'warn' : 'good';
+  } catch (er) { clearRand(er.message); } finally { btn.disabled = false; }
+};
+// Changing the choice by hand drops the random pick.
+for (const k of ['cc', 'ipMode', 'locMode']) f.elements[k].addEventListener('change', () => clearRand(f.locMode.value === 'off' && f.ipMode.value === 'direct' ? '' : 'Chosen when the device starts.'));
 async function prepare() {
+  clearRand();
   f.reset();
   await loadInfo();
   [countries, proxyList] = await Promise.all([api.call('countries'), api.call('proxies')]);
@@ -210,6 +264,7 @@ async function openEdit(d) {
   fillArts(d.thumb);
   $('#licenseBox').hidden = true; f.accept.required = false;
   $('#versions').replaceChildren();
+  if (kept(d)) clearRand('Now: ' + kept(d)); else if (d.ipMode !== 'direct' || d.locMode !== 'off') clearRand('Chosen when the device starts.');
   show('Edit ' + d.title, 'Save');
 }
 f.onsubmit = async e => {
@@ -217,7 +272,7 @@ f.onsubmit = async e => {
   if (busy) return;
   const [width, height, dpi] = f.screen.value.split('x').map(Number);
   const o = { name: editing?.name, title: f.elements.title.value, note: f.note.value, thumb: chosenArt, count: +f.count.value, image: f.image?.value, ram: +f.ram.value, cores: +f.cores.value, width, height, dpi, disk: +f.disk.value,
-    lite: f.lite.value, mute: f.mute.checked, gpu: f.gpu.value, accept: f.accept.checked, cc: f.cc.value, ipMode: f.ipMode.value, locMode: f.locMode.value, fresh: f.fresh.checked, lang: f.elements.lang.checked };
+    lite: f.lite.value, mute: f.mute.checked, gpu: f.gpu.value, accept: f.accept.checked, cc: f.cc.value, ipMode: f.ipMode.value, locMode: f.locMode.value, fresh: f.fresh.checked, lang: f.elements.lang.checked, suggestion };
   $('#formErr').hidden = true;
   if (o.ipMode === 'random' && !proxyList.length) { tab('identity'); $('#formErr').textContent = 'Add a proxy on the Network page before choosing a random IP.'; $('#formErr').hidden = false; return; }
   setBusy(true);

@@ -9,6 +9,7 @@ async function loadAutos() {
   try {
     STEPS ||= await api.call('autoSteps');
     autos = await api.call('autos');
+    $('#nAuto').textContent = autos.length || '';
     const runs = await api.call('autoHistory');
     $('#autos').replaceChildren(...autos.map(a => el('div', { className: 'rowitem' }, el('b', { className: 'wideb', textContent: a.name }),
       el('span', { textContent: `${a.steps.length} steps, ${a.profiles.length ? `${a.profiles.length} profiles` : 'no profiles chosen yet'}` }),
@@ -54,6 +55,7 @@ async function pollRun() {
   if (!r.active && was && JSON.parse(was)[1]) { loadAutos(); toast(`${r.name}: ${summary(r)}`); }
   return r.active;
 }
+loadAutos();
 (async function loop() { const on = await pollRun().catch(() => false); setTimeout(loop, on ? 1000 : 3000); })();
 
 // ---------- Picking profiles ----------
@@ -106,7 +108,7 @@ rf.onsubmit = async e => {
       seenRun = 'any'; liveKey = '';
     }
     $('#runDlg').close();
-    loadAutos(); pollRun(); $('main').scrollTo({ top: 0 });
+    loadAutos(); pollRun(); $('.scroll').scrollTo(0, 0);
   } catch (er) { $('#runErr').textContent = er.message; $('#runErr').hidden = false; }
 };
 

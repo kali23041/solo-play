@@ -8,30 +8,40 @@
 </head>
 <body>
 <aside>
-  <div class="brand"><i></i>Solo Play</div>
+  <div class="bar0"><button class="ib" id="fold" title="Hide sidebar" data-i="panel"></button></div>
+  <div class="brand"><i></i><span>Solo Play<small id="stat"></small></span></div>
+  <label class="find" data-i="search"><input id="search" type="search" placeholder="Search" aria-label="Search profiles"><kbd id="kbd"></kbd></label>
   <nav>
-    <button data-view="home" aria-current="page">Profiles</button>
-    <button data-view="auto">Automations</button>
-    <button data-view="os">Android</button>
-    <button data-view="net">Network</button>
+    <button data-view="home" data-i="grid" aria-current="page"><span>Profiles</span><em id="nHome"></em></button>
+    <button data-view="auto" data-i="bolt"><span>Automations</span><em id="nAuto"></em></button>
+    <button data-view="os" data-i="layers"><span>Android</span><em id="nOs"></em></button>
+    <button data-view="net" data-i="globe"><span>Network</span></button>
   </nav>
-  <div class="stat"><span id="stat"></span><button id="stopAll" class="quiet" hidden>Stop all</button></div>
+  <div class="sec"><button id="secFold" data-i="down">Devices</button><button class="ib" id="secNew" title="New profile" data-i="plus"></button></div>
+  <div id="side"></div>
+  <button id="stopAll" class="quiet" hidden>Stop all running</button>
 </aside>
 <main>
+  <div class="top0">
+    <button class="ib" id="unfold" title="Show sidebar" data-i="panel" hidden></button>
+    <button class="ib" id="back" title="Back" data-i="left" disabled></button>
+    <button class="ib" id="fwd" title="Forward" data-i="right" disabled></button>
+    <span class="drag"></span>
+    <span class="winbtns"><button class="ib" data-win="min" title="Minimize" data-i="min"></button><button class="ib" data-win="max" title="Maximize" data-i="max"></button><button class="ib" data-win="close" title="Close" data-i="x"></button></span>
+  </div>
+  <div class="scroll">
   <div id="notice" class="notice" hidden></div>
 
   <section id="home">
-    <header>
-      <h1>Profiles</h1>
-      <input id="search" type="search" placeholder="Search name or account" aria-label="Search">
-      <select id="filter" aria-label="Show"><option value="all">All</option><option value="running">Running</option><option value="in">Signed in</option><option value="out">Not signed in</option></select>
-      <button class="primary" id="new">New profile</button>
-    </header>
+    <header><button class="plus" id="new" title="New profile" data-i="plus"></button><hr><h1>Profiles</h1></header>
+    <div class="chips" id="chips">
+      <button data-filter="all" data-i="grid" aria-pressed="true">All</button><button data-filter="running" data-i="play" aria-pressed="false">Running</button><button data-filter="in" data-i="user" aria-pressed="false">Signed in</button><button data-filter="out" data-i="user" aria-pressed="false">Not signed in</button>
+    </div>
     <div id="list"></div>
   </section>
 
   <section id="auto" hidden>
-    <header><h1>Automations</h1><button class="primary" id="autoNew">New automation</button></header>
+    <header><button class="plus" id="autoNew" title="New automation" data-i="plus"></button><hr><h1>Automations</h1></header>
     <div id="live" hidden></div>
     <div id="autos"></div>
     <h2 class="sub" id="histTitle" hidden>Past runs</h2>
@@ -50,6 +60,7 @@
     <form id="proxyForm"><textarea name="text" rows="3" required spellcheck="false" placeholder="host:port&#10;host:port:user:password&#10;http://user:password@host:port" aria-label="Proxies, one per line"></textarea><button class="primary">Add proxies</button></form>
     <div id="proxies"></div>
   </section>
+  </div>
 </main>
 <div id="toast" role="status" hidden></div>
 
@@ -93,6 +104,8 @@
       <label class="check"><input type="checkbox" name="lang"><span>Use the country's language<small>The clock always follows the location.</small></span></label>
       <p class="hint">Location sets GPS and timezone. IP needs proxies from the Network page. Testing a proxy, matching the IP and checking the IP contact ip-api.com.</p>
     </div>
+
+    <div class="rand"><button type="button" id="randId" data-i="dice">Randomize location and IP</button><span id="randOut">Leaves this device on your own IP and location.</span></div>
 
     <div id="licenseBox" hidden>
       <details><summary>Android SDK licence</summary><pre id="license"></pre></details>
@@ -162,6 +175,7 @@
     </div>
   </div>
 </dialog>
+<script src="icons.js"></script>
 <script src="thumbs.js"></script>
 <script src="app.js"></script>
 <script src="auto.js"></script>

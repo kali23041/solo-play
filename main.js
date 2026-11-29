@@ -53,6 +53,12 @@ const calls = {
     if (r.response === 1) sdk.removeImage(o.image);
   },
   cancel: () => job?.abort(),
+  window: o => {
+    if (o.do === 'min') win.minimize();
+    if (o.do === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
+    if (o.do === 'close') win.close();
+  },
+  identity: o => avd.suggest(o.cc),
   autoSteps: () => auto.STEPS,
   autos: () => auto.list(),
   autoSave: o => auto.save(o),
@@ -140,7 +146,8 @@ app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
 function open() {
   win = new BrowserWindow({
     width: 1160, height: 780, minWidth: 720, minHeight: 480, title: 'Solo Play', autoHideMenuBar: true,
-    backgroundColor: '#17181b', webPreferences: { preload: path.join(__dirname, 'preload.js') }
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 20, y: 19 } } : { frame: false }),
+    backgroundColor: '#131313', webPreferences: { preload: path.join(__dirname, 'preload.js') }
   });
   win.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) shell.openExternal(url); return { action: 'deny' }; });
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
