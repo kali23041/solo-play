@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>Solo Play</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><i></i>Solo Play</div>
+  <nav>
+    <button data-view="home" aria-current="page">Profiles</button>
+    <button data-view="auto">Automations</button>
+    <button data-view="os">Android</button>
+    <button data-view="net">Network</button>
+  </nav>
+  <div class="stat"><span id="stat"></span><button id="stopAll" class="quiet" hidden>Stop all</button></div>
+</aside>
+<main>
+  <div id="notice" class="notice" hidden></div>
+
+  <section id="home">
+    <header>
+      <h1>Profiles</h1>
+      <input id="search" type="search" placeholder="Search name or account" aria-label="Search">
+      <select id="filter" aria-label="Show"><option value="all">All</option><option value="running">Running</option><option value="in">Signed in</option><option value="out">Not signed in</option></select>
+      <button class="primary" id="new">New profile</button>
+    </header>
+    <div id="list"></div>
+  </section>
+
+  <section id="auto" hidden>
+    <header><h1>Automations</h1><button class="primary" id="autoNew">New automation</button></header>
+    <div id="live" hidden></div>
+    <div id="autos"></div>
+    <h2 class="sub" id="histTitle" hidden>Past runs</h2>
+    <div id="hist"></div>
+  </section>
+
+  <section id="os" hidden>
+    <header><h1>Android</h1></header>
+    <p class="lead">Versions on this computer. Any number of profiles can share one.</p>
+    <div id="androids"></div>
+  </section>
+
+  <section id="net" hidden>
+    <header><h1>Network</h1><button id="testAll">Test all</button></header>
+    <p class="lead">Proxies you own or rent. A profile set to a random IP leaves through one of these, and won't start if none works. Only normal app traffic (TCP) goes through; calls and some video (UDP) may still use your real connection.</p>
+    <form id="proxyForm"><textarea name="text" rows="3" required spellcheck="false" placeholder="host:port&#10;host:port:user:password&#10;http://user:password@host:port" aria-label="Proxies, one per line"></textarea><button class="primary">Add proxies</button></form>
+    <div id="proxies"></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="dlg">
+  <form id="form">
+    <h2 id="dlgTitle"></h2>
+    <div class="tabs"><button type="button" data-tab="look" aria-current="true">Profile</button><button type="button" data-tab="device">Device</button><button type="button" data-tab="identity">Identity</button></div>
+
+    <div data-pane="look">
+      <div class="look">
+        <div><div id="preview" class="art"></div><button type="button" id="shuffleArt">Shuffle</button></div>
+        <div>
+          <label>Profile name<input name="title" maxlength="40" required placeholder="Gaming"></label>
+          <label>Note<input name="note" maxlength="80" placeholder="Optional"></label>
+          <label id="countField">How many<input name="count" type="number" min="1" max="10" value="1"></label>
+        </div>
+      </div>
+      <div id="arts" class="arts" role="group" aria-label="Thumbnails"></div>
+    </div>
+
+    <div data-pane="device" hidden>
+      <fieldset id="createOnly"><legend>Android version</legend><div id="versions" class="versions"></div></fieldset>
+      <div class="grid">
+        <label>Memory<select name="ram"></select></label>
+        <label>CPU cores<select name="cores"></select></label>
+        <label>Screen<select name="screen"></select></label>
+        <label id="diskField">Storage<select name="disk"><option value="6">6 GB</option><option value="8">8 GB</option><option value="16">16 GB</option><option value="32">32 GB</option></select></label>
+        <label>Weight<select name="lite"><option value="ultra">Ultra light, essentials only</option><option value="lite">Lite, fewer bundled apps</option><option value="off">Standard, everything on</option></select></label>
+        <label>Graphics<select name="gpu"><option value="host">Hardware, fast</option><option value="software">Software, if the screen is black</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" name="mute"><span>No sound<small>Saves a little CPU.</small></span></label>
+    </div>
+
+    <div data-pane="identity" hidden>
+      <div class="grid">
+        <label>Country<select name="cc"></select></label>
+        <label>IP address<select name="ipMode"></select></label>
+        <label>Location<select name="locMode"><option value="off">Leave as is</option><option value="random">Random place in the country</option><option value="ip">Match the IP address</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" name="fresh"><span>New identity on every start<small>Picks another IP and place each time. Otherwise they stay until you press Randomize.</small></span></label>
+      <label class="check"><input type="checkbox" name="lang"><span>Use the country's language<small>The clock always follows the location.</small></span></label>
+      <p class="hint">Location sets GPS and timezone. IP needs proxies from the Network page. Testing a proxy, matching the IP and checking the IP contact ip-api.com.</p>
+    </div>
+
+    <div id="licenseBox" hidden>
+      <details><summary>Android SDK licence</summary><pre id="license"></pre></details>
+      <label class="check"><input type="checkbox" name="accept"><span>I accept the Android SDK licence</span></label>
+    </div>
+    <div id="progress" hidden><div class="bar"><i></i></div><p></p></div>
+    <p class="err" id="formErr" hidden></p>
+    <footer><button type="button" id="cancel">Cancel</button><button class="primary" id="submit"></button></footer>
+  </form>
+</dialog>
+
+<dialog id="autoDlg" class="wide">
+  <form id="autoForm">
+    <h2 id="autoTitle"></h2>
+    <div class="grid">
+      <label>Name<input name="name" maxlength="60" required></label>
+      <label>App id<input name="pkg" placeholder="Read from the link" spellcheck="false"></label>
+    </div>
+    <label>Play Store link<input name="link" placeholder="https://play.google.com/store/apps/details?id=com.company.app" spellcheck="false"></label>
+    <div class="grid four">
+      <label>Keep app open, seconds<input name="sec" type="number" min="1" max="3600"></label>
+      <label>Pause between, seconds<input name="gap" type="number" min="0" max="600"></label>
+      <label>Loops<input name="loops" type="number" min="1" max="50"></label>
+      <label>Retries on failure<input name="retries" type="number" min="0" max="3"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="skipSignedOut"><span>Skip profiles with no Google account</span></label>
+    <label class="check"><input type="checkbox" name="close"><span>Close each emulator when it is done</span></label>
+    <label class="check"><input type="checkbox" name="stopOnFail"><span>Stop the whole run on the first failure</span></label>
+    <div class="stephead"><h3>Steps</h3><select id="addStep" aria-label="Add step"></select></div>
+    <div id="steps"></div>
+    <p class="err" id="autoErr" hidden></p>
+    <footer><button type="button" id="autoCancel">Cancel</button><button class="primary">Save</button></footer>
+  </form>
+</dialog>
+
+<dialog id="runDlg" class="wide">
+  <form id="runForm">
+    <h2 id="runTitle"></h2>
+    <div id="runFields">
+      <label>Play Store link<input name="link" placeholder="https://play.google.com/store/apps/details?id=com.company.app" spellcheck="false"></label>
+      <div class="grid four">
+        <label>Keep app open, seconds<input name="sec" type="number" min="1" max="3600"></label>
+        <label>Loops<input name="loops" type="number" min="1" max="50"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="skipSignedOut"><span>Skip profiles with no Google account</span></label>
+    </div>
+    <div class="stephead"><h3>Profiles</h3><span class="picks"><button type="button" id="pickAll" class="quiet">All</button><button type="button" id="pickIn" class="quiet">Signed in</button><button type="button" id="pickNone" class="quiet">None</button><button type="button" id="pickNew" class="quiet">New profile</button></span></div>
+    <div id="runList"></div>
+    <p class="err" id="runErr" hidden></p>
+    <footer><button type="button" id="runCancel">Cancel</button><button class="primary" id="runGo"></button></footer>
+  </form>
+</dialog>
+
+<dialog id="login">
+  <div class="login">
+    <div class="phone"><img id="screen" tabindex="0" alt="Device screen" draggable="false"><p id="screenMsg">Starting…</p></div>
+    <div class="side">
+      <h2 id="loginTitle"></h2>
+      <p id="loginHelp">Sign in on the screen here. Click it to tap, drag to scroll, and type on your keyboard.</p>
+      <p id="loginState" class="state" role="status"></p>
+      <button id="loginAgain">Open Google sign-in again</button>
+      <button id="loginGmail">Open Gmail instead</button>
+      <button id="loginWindow">Open the full window</button>
+      <div class="row"><button id="keyBack">Back</button><button id="keyHome">Home</button></div>
+      <p class="hint">Google only adds accounts from inside Android, so this shows the real device screen. Your password goes straight to it and is never saved.</p>
+      <button class="primary" id="loginClose">Close</button>
+    </div>
+  </div>
+</dialog>
+<script src="thumbs.js"></script>
+<script src="app.js"></script>
+<script src="auto.js"></script>
+</body>
+</html>
