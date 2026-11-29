@@ -52,3 +52,11 @@ test('a working proxy wins without waiting for a hanging one', async () => {
   await net.check(p.id, true); assert.equal(lookups, 1);
   for (const s of [good, hang]) { s.closeAllConnections(); s.close(); }
 });
+
+test('email is only typed into a Google email box', () => {
+  const { emailField } = require('../lib/avd');
+  const box = (o = {}) => { const a = { text: '', class: 'android.widget.EditText', package: 'com.google.android.gms', password: 'false', bounds: '[40,300][680,400]', ...o }; return '<node ' + Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ') + ' />'; };
+  assert.deepEqual(emailField(box()), { x: 360, y: 350 });
+  assert.deepEqual(emailField(box({ text: 'Email or phone' })), { x: 360, y: 350 });
+  for (const no of [box({ password: 'true' }), box({ package: 'com.other' }), box({ text: 'a@b.c' }), box() + box(), '']) assert.equal(emailField(no), null);
+});

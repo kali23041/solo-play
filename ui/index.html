@@ -35,7 +35,7 @@
   <section id="home">
     <header><button class="plus" id="new" title="New profile" data-i="plus"></button><hr><h1>Profiles</h1></header>
     <div class="chips" id="chips">
-      <button data-filter="all" data-i="grid" aria-pressed="true">All</button><button data-filter="running" data-i="play" aria-pressed="false">Running</button><button data-filter="in" data-i="user" aria-pressed="false">Signed in</button><button data-filter="out" data-i="user" aria-pressed="false">Not signed in</button>
+      <button data-filter="all" data-i="grid" aria-pressed="true">All</button><button data-filter="running" data-i="play" aria-pressed="false">Running</button><button data-filter="in" data-i="user" aria-pressed="false">Signed in</button><button data-filter="out" data-i="user" aria-pressed="false">Not signed in</button><span class="grow"></span><button id="signAll" data-i="user" hidden></button>
     </div>
     <div id="list"></div>
   </section>
@@ -74,6 +74,7 @@
         <div><div id="preview" class="art"></div><button type="button" id="shuffleArt">Shuffle</button></div>
         <div>
           <label>Profile name<input name="title" maxlength="40" required placeholder="Gaming"></label>
+          <label id="emailField">Google email<input name="email" type="email" maxlength="140" placeholder="Optional, filled in for you at sign-in" spellcheck="false"></label>
           <label>Note<input name="note" maxlength="80" placeholder="Optional"></label>
           <label id="countField">How many<input name="count" type="number" min="1" max="10" value="1"></label>
         </div>
@@ -164,14 +165,17 @@
     <div class="phone"><img id="screen" tabindex="0" alt="Device screen" draggable="false"><p id="screenMsg">Starting…</p></div>
     <div class="side">
       <h2 id="loginTitle"></h2>
-      <p id="loginHelp">Sign in on the screen here. Click it to tap, drag to scroll, and type on your keyboard.</p>
+      <p id="loginCount" class="tag" hidden></p>
+      <label class="lf">Email, remembered for this profile<span><input id="loginEmail" type="email" spellcheck="false" placeholder="name@gmail.com"><button id="loginFill">Fill</button></span></label>
+      <label class="lf">Password or code, press Enter to send<input id="loginType" type="password" autocomplete="off" placeholder="Tap the box on the screen first"></label>
+      <p id="loginHelp" class="hint">You can also click the screen to tap, drag to scroll, and type on your keyboard.</p>
       <p id="loginState" class="state" role="status"></p>
       <button id="loginAgain">Open Google sign-in again</button>
       <button id="loginGmail">Open Gmail instead</button>
       <button id="loginWindow">Open the full window</button>
       <div class="row"><button id="keyBack">Back</button><button id="keyHome">Home</button></div>
-      <p class="hint">Google only adds accounts from inside Android, so this shows the real device screen. Your password goes straight to it and is never saved.</p>
-      <button class="primary" id="loginClose">Close</button>
+      <p class="hint">Google only adds accounts from inside Android, so this shows the real device screen. Your password goes straight to the device and is never saved.</p>
+      <div class="row last"><button id="loginSkip" hidden>Skip</button><button class="primary" id="loginClose">Close</button></div>
     </div>
   </div>
 </dialog>

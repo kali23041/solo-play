@@ -29,7 +29,10 @@ function draw(devs) {
   $('#stopAll').hidden = !live.length;
   $('#nHome').textContent = devs.length || '';
   drawSide();
-  const shown = devs.filter(d => (!q || [d.title, d.note, ...d.accounts].join(' ').toLowerCase().includes(q))
+  const left = needLogin().length, sa = $('#signAll');
+  sa.hidden = !left;
+  sa.replaceChildren(icon('user'), `Sign in all (${left})`);
+  const shown = devs.filter(d => (!q || [d.title, d.note, d.email, ...d.accounts].join(' ').toLowerCase().includes(q))
     && (flt === 'all' || (flt === 'running' ? d.status !== 'stopped' : flt === 'in' ? d.accounts.length : !d.accounts.length)))
     .sort((a, b) => (b.status !== 'stopped') - (a.status !== 'stopped') || b.pinned - a.pinned || b.lastUsed - a.lastUsed || a.title.localeCompare(b.title));
   $('#list').replaceChildren(...shown.map(card));
@@ -77,7 +80,7 @@ function card(d) {
     el('button', { className: 'pin', textContent: d.pinned ? 'Pinned' : 'Pin', aria: { pressed: d.pinned }, onclick: () => act('pin', { name: d.name, value: !d.pinned }) }),
     el('div', { className: 'body' }, el('h3', { textContent: d.title }),
       el('div', { className: 'acct' + (mail ? '' : ' none') }, mail && el('b', { textContent: mail[0].toUpperCase() }),
-        el('span', { textContent: mail ? mail + (d.accounts.length > 1 ? ` and ${d.accounts.length - 1} more` : '') : 'No Google account', title: d.accounts.join('\n') }),
+        el('span', { textContent: mail ? mail + (d.accounts.length > 1 ? ` and ${d.accounts.length - 1} more` : '') : d.email ? d.email + ', not signed in' : 'No Google account', title: d.accounts.join('\n') || d.email }),
         el('button', { textContent: mail ? 'Add' : 'Sign in', disabled: d.imageMissing || !d.play || !(on || off), onclick: () => openLogin(d) })),
       el('p', { textContent: [vName(d.api), ramText(d.ram), LITE[d.lite], !d.play && 'No Play Store', ago(d.lastUsed)].filter(Boolean).join('  ·  ') }),
       d.note && el('p', { textContent: d.note }), tags.length && el('div', { className: 'tags' }, ...tags),
@@ -260,7 +263,7 @@ async function openEdit(d) {
   await prepare();
   editing = d;
   fillSelects(d);
-  f.lite.value = d.lite; f.elements.title.value = d.title; f.note.value = d.note; f.mute.checked = d.mute; f.gpu.value = d.gpu;
+  f.lite.value = d.lite; f.elements.title.value = d.title; f.note.value = d.note; f.email.value = d.email; f.mute.checked = d.mute; f.gpu.value = d.gpu;
   fillArts(d.thumb);
   $('#licenseBox').hidden = true; f.accept.required = false;
   $('#versions').replaceChildren();
@@ -271,7 +274,7 @@ f.onsubmit = async e => {
   e.preventDefault();
   if (busy) return;
   const [width, height, dpi] = f.screen.value.split('x').map(Number);
-  const o = { name: editing?.name, title: f.elements.title.value, note: f.note.value, thumb: chosenArt, count: +f.count.value, image: f.image?.value, ram: +f.ram.value, cores: +f.cores.value, width, height, dpi, disk: +f.disk.value,
+  const o = { name: editing?.name, title: f.elements.title.value, note: f.note.value, email: f.email.value, thumb: chosenArt, count: +f.count.value, image: f.image?.value, ram: +f.ram.value, cores: +f.cores.value, width, height, dpi, disk: +f.disk.value,
     lite: f.lite.value, mute: f.mute.checked, gpu: f.gpu.value, accept: f.accept.checked, cc: f.cc.value, ipMode: f.ipMode.value, locMode: f.locMode.value, fresh: f.fresh.checked, lang: f.elements.lang.checked, suggestion };
   $('#formErr').hidden = true;
   if (o.ipMode === 'random' && !proxyList.length) { tab('identity'); $('#formErr').textContent = 'Add a proxy on the Network page before choosing a random IP.'; $('#formErr').hidden = false; return; }
@@ -292,14 +295,20 @@ api.onProgress(p => {
 // ---------- Google sign-in ----------
 let login; // { name, before, own, id }
 const now = n => devices.find(d => d.name === n);
-async function openLogin(d) {
-  const me = login = { name: d.name, title: d.title, before: d.accounts.length, own: d.status === 'stopped' };
+const needLogin = () => devices.filter(d => d.play && !d.accounts.length && !d.imageMissing && (d.status === 'stopped' || d.status === 'running'));
+$('#signAll').onclick = () => { const names = needLogin().map(d => d.name); if (names.length) openLogin(now(names[0]), { names, i: 0, done: 0 }); };
+async function openLogin(d, queue) {
+  const me = login = { name: d.name, title: d.title, before: d.accounts.length, own: d.status === 'stopped', queue };
+  $('#loginCount').hidden = $('#loginSkip').hidden = !queue;
+  if (queue) $('#loginCount').textContent = `${queue.i + 1} of ${queue.names.length}`;
+  $('#loginClose').textContent = queue ? 'Finish' : 'Close';
+  $('#loginEmail').value = d.email || ''; $('#loginType').value = '';
   $('#loginTitle').textContent = 'Google account for ' + d.title;
   $('#loginState').textContent = '';
   $('#screen').removeAttribute('src');
   $('#screenMsg').hidden = false; $('#screenMsg').textContent = 'Starting in the background…';
   loginReady(false);
-  $('#login').showModal();
+  if (!$('#login').open) $('#login').showModal();
   try {
     if (me.own) await api.call('start', { name: d.name, hidden: true });
     await waitFor(me, 'running');
@@ -308,10 +317,11 @@ async function openLogin(d) {
     $('#screenMsg').textContent = 'Opening Google sign-in…';
     await signInScreen(me);
     streamScreen(me);
+    autoEmail(me);
     watchAccount(me);
   } catch (e) { if (login === me) { $('#screenMsg').hidden = false; $('#screenMsg').textContent = e.message; } }
 }
-const loginReady = on => ['#loginAgain', '#loginGmail', '#loginWindow', '#keyBack', '#keyHome'].forEach(s => $(s).disabled = !on);
+const loginReady = on => ['#loginFill', '#loginAgain', '#loginGmail', '#loginWindow', '#keyBack', '#keyHome'].forEach(s => $(s).disabled = !on);
 async function waitFor(me, status, background) {
   for (let i = 0; i < 120; i++) {
     const list = await api.call('state'), d = list.find(x => x.name === me.name);
@@ -343,18 +353,68 @@ async function streamScreen(me) {
 async function watchAccount(me) {
   while (login === me) {
     const a = now(me.name)?.accounts || [];
-    if (a.length > me.before) { $('#loginState').textContent = 'Signed in as ' + a[a.length - 1]; me.done = true; }
+    if (a.length > me.before) { $('#loginState').textContent = 'Signed in as ' + a[a.length - 1]; if (me.queue && !me.done) { me.queue.done++; setTimeout(() => nextLogin(me), 2500); } me.done = true; }
     await sleep(2000);
   }
 }
+// Google's page takes a while to load, so keep looking for its email box until it appears.
+async function autoEmail(me) {
+  for (let i = 0; i < 25 && login === me && !me.touched; i++) {
+    if (now(me.name)?.email && await api.call('fillEmail', { name: me.name }).catch(() => false)) {
+      if (login === me) { $('#loginState').textContent = 'Email filled in. Now enter the password.'; $('#loginType').focus(); }
+      return;
+    }
+    await sleep(1500);
+  }
+}
+$('#loginFill').onclick = async () => {
+  const me = login;
+  if (!me) return;
+  me.touched = true;
+  try {
+    await api.call('setEmail', { name: me.name, email: $('#loginEmail').value });
+    if (await api.call('fillEmail', { name: me.name })) { $('#loginState').textContent = 'Email filled in. Now enter the password.'; $('#loginType').focus(); }
+    else toast('The email box is not on screen yet. Try again in a moment.');
+  } catch (e) { toast(e.message); }
+};
+$('#loginType').onkeydown = e => {
+  if (e.key !== 'Enter' || !login) return;
+  e.preventDefault();
+  const text = e.target.value;
+  if (text) send({ type: 'text', text });
+  send({ type: 'key', key: 'Enter' });
+  e.target.value = '';
+};
+// Stops a device this popup started, even if it is still booting.
+async function stopOwn(me) {
+  if (!me?.own) return;
+  try { await api.call('stop', { name: me.name }); }
+  catch { await waitFor(me, 'running', true).then(() => api.call('stop', { name: me.name })).catch(() => {}); }
+  refresh();
+}
+async function nextLogin(me) {
+  if (login !== me) return;
+  login = null;
+  const q = me.queue;
+  loginReady(false);
+  $('#loginSkip').disabled = true;
+  $('#screen').removeAttribute('src');
+  $('#screenMsg').hidden = false; $('#screenMsg').textContent = 'Saving and closing…';
+  await stopOwn(me);
+  // One device at a time keeps memory use low.
+  if (me.own) await waitFor(me, 'stopped', true).catch(() => {});
+  $('#loginSkip').disabled = false;
+  if (!$('#login').open) return;
+  while (++q.i < q.names.length) { const d = now(q.names[q.i]); if (d && !d.accounts.length && (d.status === 'stopped' || d.status === 'running')) return openLogin(d, q); }
+  $('#login').close();
+  toast(`${q.done} of ${q.names.length} profiles signed in`);
+}
+$('#loginSkip').onclick = () => login?.queue && nextLogin(login);
 function endLogin() {
   const me = login;
   login = null;
-  $('#screen').removeAttribute('src');
-  if (me?.own) api.call('stop', { name: me.name }).catch(() => {
-    // Closed while still booting: stop it as soon as it can be stopped.
-    waitFor(me, 'running', true).then(() => api.call('stop', { name: me.name })).catch(() => {});
-  }).finally(refresh);
+  $('#screen').removeAttribute('src'); $('#loginType').value = '';
+  stopOwn(me);
 }
 $('#login').addEventListener('close', endLogin);
 $('#loginClose').onclick = () => $('#login').close();
@@ -375,7 +435,7 @@ $('#loginWindow').onclick = async () => {
     await sleep(2000); await api.call('addAccount', any);
   } catch (e) { toast(e.message); }
 };
-const send = a => login && $('#screen').src && api.call('input', { name: login.name, ...a }).catch(e => toast(e.message));
+const send = a => login && (login.touched = true) && $('#screen').src && api.call('input', { name: login.name, ...a }).catch(e => toast(e.message));
 $('#keyBack').onclick = () => send({ type: 'key', key: 'Escape' });
 $('#keyHome').onclick = () => send({ type: 'key', key: 'Home' });
 const img = $('#screen');
