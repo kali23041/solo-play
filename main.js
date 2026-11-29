@@ -89,7 +89,8 @@ const calls = {
   },
   countries: () => geo.countries(),
   proxies: () => net.list(),
-  addProxies: o => net.add(o.text),
+  // Test new ones straight away, in the background.
+  addProxies: o => { net.add(o.text); net.testAll().catch(() => {}); },
   removeProxy: o => net.remove(o.id),
   testProxies: () => net.testAll(),
   testProxy: async o => { await net.check(o.id); },

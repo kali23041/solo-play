@@ -39,3 +39,16 @@ test('a dead proxy is refused, never skipped', async () => {
   assert.equal(net.list()[0].ok, false); assert.ok(!('url' in net.list()[0]));
   s.closeAllConnections(); s.close();
 });
+
+test('a working proxy wins without waiting for a hanging one', async () => {
+  net.init(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-')));
+  const good = http.createServer((q, r) => r.end(JSON.stringify({ status: 'success', query: '9.9.9.9', countryCode: 'JP', city: 'Tokyo', lat: 35, lon: 139, timezone: 'Asia/Tokyo' })));
+  let lookups = 0; good.on('request', () => lookups++);
+  good.on('connect', (q, s) => s.end('HTTP/1.1 200 OK\r\n\r\n')).listen(0);
+  const hang = http.createServer(() => {}).on('connect', () => {}).listen(0);
+  net.add(`127.0.0.1:${hang.address().port}\n127.0.0.1:${good.address().port}`);
+  const t = Date.now(), p = await net.pick('JP');
+  assert.equal(p.info.ip, '9.9.9.9'); assert.ok(Date.now() - t < 3000);
+  await net.check(p.id, true); assert.equal(lookups, 1);
+  for (const s of [good, hang]) { s.closeAllConnections(); s.close(); }
+});

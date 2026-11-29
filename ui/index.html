@@ -56,7 +56,7 @@
 
   <section id="net" hidden>
     <header><h1>Network</h1><button id="testAll">Test all</button></header>
-    <p class="lead">Proxies you own or rent. A profile set to a random IP leaves through one of these, and won't start if none works. Only normal app traffic (TCP) goes through; calls and some video (UDP) may still use your real connection.</p>
+    <p class="lead"><b>Optional.</b> Leave this empty to use your own internet; random locations still work. A proxy is another computer your device's traffic goes through, so apps see its IP instead of yours. Paste proxies you own or rent, and they are tested automatically. A profile set to a random IP leaves through one of these, and won't start if none works. Only normal app traffic (TCP) goes through; calls and some video (UDP) may still use your real connection.</p>
     <form id="proxyForm"><textarea name="text" rows="3" required spellcheck="false" placeholder="host:port&#10;host:port:user:password&#10;http://user:password@host:port" aria-label="Proxies, one per line"></textarea><button class="primary">Add proxies</button></form>
     <div id="proxies"></div>
   </section>

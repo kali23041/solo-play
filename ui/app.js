@@ -150,7 +150,7 @@ async function loadProxies() {
 $('#proxyForm').onsubmit = async e => {
   e.preventDefault();
   try { await api.call('addProxies', { text: e.target.text.value }); e.target.reset(); } catch (er) { toast(er.message); }
-  loadProxies();
+  for (let i = 0; i < 8 && !$('#net').hidden; i++) { await loadProxies(); if (proxyList.every(p => p.ok !== undefined)) break; await sleep(2000); }
 };
 $('#testAll').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Testing…'; await act('testProxies'); e.target.textContent = 'Test all'; loadProxies(); };
 

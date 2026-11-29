@@ -6,7 +6,7 @@ const avd = require('../lib/avd'); require('../lib/net').init(tmp);
 const base = { image, ram: 1536, cores: 2, width: 720, height: 1280, dpi: 320, disk: 6, lite: 'ultra', ipMode: 'direct', locMode: 'random' };
 test('the randomized place shown is the one saved', async () => {
   const s = await avd.suggest('JP');
-  assert.equal(s.cc, 'JP'); assert.equal(s.ip, ''); assert.match(s.problem, /Add proxies/);
+  assert.equal(s.cc, 'JP'); assert.equal(s.ip, ''); assert.equal(s.problem, '');
   avd.create({ ...base, title: 'One', count: 1, suggestion: s.id });
   assert.equal(avd.list()[0].place.city, s.city);
   const n = await avd.suggest('BR');
