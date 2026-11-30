@@ -31,20 +31,20 @@ Create, launch and manage isolated Android profiles from one desktop app. No Jav
 
 Android Studio's emulator is heavy, and juggling several devices, Google accounts and network setups by hand gets messy. Solo Play is a small Electron app around Google's own Android Emulator and Play Store system images: each profile is its own device, and you can run the same automation across the profiles you pick.
 
-## ✨ Features
+## Features
 
 | | |
 |---|---|
-| 📱 **Play Store on every profile** | Uses Google's Android Emulator and official Play Store system images, downloaded from Google on first use. |
-| 🪶 **No Android Studio** | No Java or Android Studio. An existing Android SDK is reused if you already have one. |
-| 🧩 **Isolated profiles** | Each profile has its own name, apps and Google account. Many profiles share one downloaded Android image. |
-| ⚡ **Lite and Ultra light** | Switch off bundled apps and shorten animations. Ultra also keeps fewer apps in memory. Changing back restores them. |
-| 🔐 **Google sign-in** | Starts the device without a window and shows the sign-in screen in a popup. The profile card shows the signed-in account. |
-| 🌍 **Identity controls** | Random GPS position and timezone by country, plus a random IP from your own HTTP proxies. |
-| 🤖 **Automations** | Build a flow (open link, if/otherwise, repeat, wait, tap, type, checks, screenshots) and run it on chosen profiles one after another. |
-| 💾 **Fast resume** | Simulators resume from a saved state after the first boot. Android Studio AVDs also appear in the list. |
+| **Play Store on every profile** | Uses Google's Android Emulator and official Play Store system images, downloaded from Google on first use. |
+| **No Android Studio** | No Java or Android Studio. An existing Android SDK is reused if you already have one. |
+| **Isolated profiles** | Each profile has its own name, apps and Google account. Many profiles share one downloaded Android image. |
+| **Lite and Ultra light** | Switch off bundled apps and shorten animations. Ultra also keeps fewer apps in memory. Changing back restores them. |
+| **Google sign-in** | Starts the device without a window and shows the sign-in screen in a popup. The profile card shows the signed-in account. |
+| **Identity controls** | Random GPS position and timezone by country, plus a random IP from your own HTTP proxies. |
+| **Automations** | Build a flow (open link, if/otherwise, repeat, wait, tap, type, checks, screenshots) and run it on chosen profiles one after another. |
+| **Fast resume** | Simulators resume from a saved state after the first boot. Android Studio AVDs also appear in the list. |
 
-## 🚀 Getting started
+## Getting started
 
 ```bash
 git clone https://github.com/kali23041/solo-play.git
@@ -64,7 +64,7 @@ npm run dist:win   # Windows installer (x64)
 
 Turn on virtualization in the BIOS, then enable **Windows Hypervisor Platform** in Windows Features and restart. Windows on ARM is not supported.
 
-## 🛠 How it works
+## How it works
 
 - Picks **ARM** images on Apple Silicon and **x86_64** images on Intel/Windows, so Android runs with hardware acceleration.
 - **Android 9** is the lightest Play Store image for Apple Silicon. Windows and Intel Macs also get **Android 8.1** (32-bit).
@@ -82,7 +82,7 @@ Turn on virtualization in the BIOS, then enable **Windows Hypervisor Platform** 
 
 Steps include open a Play Store / web link, install an APK, if/otherwise, repeat, wait, tap, type, checks and screenshots. Touch steps only act on the app being tested. Runs go one profile after another; you can pause, skip, cancel, or add/drop profiles mid-run. Each run can be exported as CSV, and screenshot folders open from history.
 
-## 🏗 Architecture
+## Architecture
 
 | Path | What it does |
 |---|---|
@@ -96,7 +96,7 @@ Steps include open a Play Store / web link, install an APK, if/otherwise, repeat
 | `ui/` | HTML/CSS/JS interface (Profiles, Automations, Android, Network) |
 | `test/` | Node test runner |
 
-## 🧪 Development
+## Development
 
 ```bash
 npm install
@@ -104,11 +104,11 @@ npm start     # run the app
 npm test      # node --test
 ```
 
-## 📄 License
+## License
 
 MIT. See [LICENSE](LICENSE). The Android Emulator, SDK and system images you download from Google stay under Google's Android SDK licence.
 
-## 📬 Contact
+## Contact
 
 **Kartik Sabale** · [kartiksabale.com](https://kartiksabale.com) · [GitHub](https://github.com/kali23041)
 
