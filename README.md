@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/solo-play-banner.png" alt="Solo Play — Lightweight Android simulators with Google Play, for Windows and macOS" width="1280" />
+
 # Solo Play
 
 **Lightweight Android simulators with Google Play, for Windows and macOS.**<br/>
